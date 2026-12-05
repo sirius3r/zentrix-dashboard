@@ -1,10 +1,10 @@
 # Zentrix Homelab Dashboard — Manuel utilisateur
 
-**Version 1.8.0** · Septembre 2026
+**Version 1.13.0** · Décembre 2026
 
 Le tableau de bord Zentrix est un dashboard homelab léger au design
 « Binary » : tous les services du homelab en tuiles dans des groupes
-librement organisables, avec stockage côté serveur, 24 langues, six thèmes,
+librement organisables, avec stockage côté serveur, 24 langues, sept thèmes,
 fonds animés et un mode d'édition abouti. Pas de framework, pas d'outils de
 build, pas de dépendances — uniquement des fichiers statiques et un petit
 backend Python.
@@ -31,6 +31,7 @@ backend Python.
 16. [Dépannage](#16-dépannage)
 17. [Table ARP & répartition IP](#17-table-arp--répartition-ip)
 18. [DNS dynamique (DDNS)](#18-dns-dynamique-ddns)
+19. [Favoris du navigateur](#19-favoris-du-navigateur)
 
 ---
 
@@ -63,8 +64,13 @@ De gauche à droite :
   paramètres
 - **Pastille de synchro** — état d'enregistrement (cf. section 10)
 - **⌕ (loupe)** — uniquement sur écrans étroits : affiche la recherche
-- **✎ (crayon)** — mode d'édition on/off (en mode : **✓**) ; icône seule avec
-  infobulle pour garder la barre sur une ligne à toute largeur
+- **⌖ (icône réseau)** — ouvre la vue *Table ARP & répartition IP*
+  (chapitre 17)
+- **🔖 (icône favori)** — ouvre la page des favoris (chapitre 19)
+- **✎ (crayon)** — mode d'édition on/off (en mode : **✓**) pour la vue
+  active — le tableau ou, si la page des favoris est ouverte, ses groupes et
+  favoris ; icône seule avec infobulle pour garder la barre sur une ligne à
+  toute largeur
 - **⚙ (engrenage)** — ouvre le panneau de paramètres
 
 Quand l'horloge est masquée, la pastille et tous les boutons s'alignent
@@ -201,6 +207,7 @@ Six thèmes, chacun avec une couleur d'accent librement choisissable (cf. 9.3) :
 | Arctic | **Clair** — surface blanche, accent vert foncé |
 | Deep Space | Bleu-violet profond + accent indigo ( assorti au champ stellaire) |
 | Contraste élevé | Noir + cyan, contraste maximal (accessibilité) |
+| Verre | Surfaces translucides givrées sur la photo de fond — des voiles dégradés gardent le texte lisible pendant que la photo transparaît |
 
 La couleur d'accent teinte aussi les fonds animés.
 
@@ -509,6 +516,19 @@ affichent en plus l'âge du handshake et les compteurs de transfert
 - Privilèges OPNsense requis — voir la section README *Table ARP & répartition IP* :
   **Diagnostics: ARP Table** et **Diagnostics: Network Insight** (plus l'accès
   en lecture aux baux DHCP).
+
+### 17.5 IPv6 & le statut en ligne
+
+- **IPv6** — les lignes ARP avec adresses IPv6 (et la table NDP, si l'API la
+  fournit) remplissent le champ IPv6 de l'appareil ; un appareil peut
+  afficher une IPv4 et une IPv6 côte à côte, toutes deux cherchables et
+  visibles dans les détails.
+- **Ce que « en ligne » signifie** — un bail DHCP ne prouve jamais
+  l'accessibilité : le statut vient des tables ARP/NDP (ou du statut vérifié
+  par le routeur lui-même). Un appareil avec un bail valide mais sans entrée
+  ARP/NDP apparaît comme **inconnu (gris)** — typiquement un appareil
+  actuellement éteint, dont le bail survit simplement. Les baux expirés
+  restent listés pour garder les appareils fantômes visibles.
 ---
 
 ## 18. DNS dynamique (DDNS)
@@ -555,3 +575,47 @@ Après 3 échecs consécutifs, l'outil marque une pause de 5 minutes — les
 fournisseurs DDNS bloquent les clients abusifs. Les mises à jour ne sont
 envoyées que si l'enregistrement A diffère réellement de l'IP publique
 actuelle (pas de ping keep-alive).
+
+
+---
+
+## 19. Favoris du navigateur
+
+Le **bouton 🔖 (favori)** dans la barre supérieure ouvre la page des favoris —
+un véritable remplacement du gestionnaire de favoris du navigateur, stocké
+côté serveur avec les données du tableau de bord.
+
+### 19.1 Importer
+
+⚙ → **Données** → *Favoris du navigateur* → choisir un export
+**Bookmarks.html** (Chrome : gestionnaire de favoris → ⋮ → Exporter les
+favoris ; Edge/Firefox/Vivaldi : même format Netscape).
+
+- Les dossiers deviennent des groupes ; les sous-dossiers deviennent des
+  groupes nommés `Parent / Enfant` pour éviter les collisions.
+- La boîte de dialogue d'aperçu liste chaque groupe trouvé avec son nombre
+  de liens — choisissez les groupes à importer (par ex. exclure la barre de
+  favoris si inutile).
+- L'import est **additif** : les URL sont normalisées (hôte + chemin) et
+  comparées aux liens et favoris existants ; les doublons sont ignorés et
+  comptés.
+- Les bookmarklets `javascript:` sont ignorés.
+
+### 19.2 La page des favoris
+
+- **Recherche** — le champ filtre en direct les noms, URL, hôtes et noms de
+  groupes ; le compteur affiche `trouvés/total`. Un clic sur un lien
+  l'ouvre dans un nouvel onglet et efface le filtre automatiquement (comme
+  dans le tableau). `Échap` efface d'abord le filtre, puis ferme la page.
+- **Adopter dans le tableau** — le bouton **+** de chaque carte ouvre la
+  boîte de dialogue de lien habituelle avec nom et URL pré-remplis ;
+  choisissez le groupe cible et enregistrez.
+- **Mode d'édition** — le bouton **✎** de la barre supérieure édite la page
+  des favoris tant qu'elle est ouverte (exactement comme le tableau) :
+  cliquer une carte édite nom/URL/icône avec le sélecteur d'icônes, ✕
+  supprime, le glisser-déposer réordonne liens et groupes, les titres de
+  groupes se renomment en ligne, 🗑 supprime un groupe (ses liens vont dans
+  un autre groupe), « + Ajouter un lien » ajoute un favori, le bouton **＋**
+  crée un nouveau groupe (visible uniquement en mode d'édition).
+
+Tout est enregistré automatiquement sur le serveur, comme pour le tableau.

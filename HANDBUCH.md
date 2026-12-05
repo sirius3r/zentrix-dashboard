@@ -1,6 +1,6 @@
 # Zentrix Homelab Dashboard — User Manual
 
-**Version 1.8.0** · September 2026
+**Version 1.13.0** · December 2026
 
 The Zentrix dashboard is a lightweight homelab dashboard in the "Binary"
 design: all homelab services as tiles in freely arrangeable groups, with
@@ -30,6 +30,7 @@ static files plus a small Python backend.
 16. [Troubleshooting](#16-troubleshooting)
 17. [ARP table & IP distribution](#17-arp-table--ip-distribution)
 18. [Dynamic DNS updater](#18-dynamic-dns-updater)
+19. [Browser bookmarks](#19-browser-bookmarks)
 
 ---
 
@@ -61,8 +62,13 @@ Left to right:
 - **Date & time** — live, in the selected language; can be hidden in settings
 - **Sync chip** — shows the save status (see section 10)
 - **⌕ (magnifier)** — only on narrow screens: toggles the search bar
-- **✎ (pencil)** — edit mode on/off (while editing: **✓**); icon-only with
-  tooltip so the topbar stays single-line at every width
+- **⌖ (network icon)** — opens the *ARP table & IP distribution* view
+  (chapter 17)
+- **🔖 (bookmark icon)** — opens the *bookmarks* page (chapter 19)
+- **✎ (pencil)** — edit mode on/off (while editing: **✓**) for the currently
+  active view — the board or, when the bookmarks page is open, its groups
+  and bookmarks; icon-only with tooltip so the topbar stays single-line at
+  every width
 - **⚙ (gear)** — opens the settings panel
 
 When the clock is hidden, the sync chip and all buttons align neatly to the
@@ -183,7 +189,7 @@ next visit. They apply immediately — no save button; the panel closes via
 
 ## 7. Themes
 
-Six themes, each with a freely selectable accent color (see 9.3):
+Seven themes, each with a freely selectable accent color (see 9.3):
 
 | Theme | Look |
 |---|---|
@@ -193,6 +199,7 @@ Six themes, each with a freely selectable accent color (see 9.3):
 | Arctic | **Light** — white surface, dark green accent |
 | Deep Space | Deep blue-violet + indigo accent (matches the starfield) |
 | High contrast | Black + cyan, strongest contrast (accessibility) |
+| Glass | Frosted, translucent surfaces over the background photo — gradient scrims keep text readable while the photo shines through |
 
 The accent color also tints the animated backgrounds.
 
@@ -491,7 +498,20 @@ and transfer counters (WireGuard) or session info (OpenVPN/IPsec).
 - Required OPNsense privileges — see the README section *ARP table & IP distribution*:
   **Diagnostics: ARP Table** and **Diagnostics: Network Insight** (plus DHCP
   lease read access for lease data).
+
+### 17.5 IPv6 & the online status
+
+- **IPv6** — ARP rows with IPv6 addresses (and the NDP table, when the API
+  exposes it) fill a device's IPv6 field; a device can show an IPv4 and an
+  IPv6 address side by side, both are searchable and shown in the details.
+- **What "online" means** — a DHCP lease never proves reachability: the
+  status comes from the ARP/NDP tables (or the router's own verified
+  status). A device with an unexpired lease but no ARP/NDP entry is shown
+  as **unknown (grey)** — typically a device that is currently switched
+  off; its lease simply outlives it. Expired leases stay listed so ghost
+  devices remain visible.
 ---
+
 
 ## 18. Dynamic DNS updater
 
@@ -535,3 +555,43 @@ After 3 consecutive failures the updater pauses for 5 minutes — DDNS
 providers lock out abusive clients, so retries stay calm. The updater only
 ever sends updates when the A record actually differs from the current
 public IP (no keep-alive pings).
+
+
+---
+
+## 19. Browser bookmarks
+
+The **🔖 (bookmark) button** in the topbar opens the bookmarks page — a full
+replacement for your browser's bookmark manager, stored server-side with the
+dashboard data.
+
+### 19.1 Importing
+
+⚙ → **Data** → *Browser bookmarks* → choose a **Bookmarks.html** export
+(Chrome: Bookmark manager → ⋮ → Export bookmarks; Edge/Firefox/Vivaldi:
+same Netscape format).
+
+- Folders become groups; nested folders become groups named
+  `Parent / Child` so nothing collides.
+- The preview dialog lists every found group with its link count — pick the
+  groups you want (e.g. leave out the bookmarks bar if you do not need it).
+- The import is **additive**: URLs are normalized (host + path) and compared
+  against existing links and bookmarks; duplicates are skipped and counted.
+- `javascript:` bookmarklets are ignored.
+
+### 19.2 The bookmarks page
+
+- **Search** — the field filters names, URLs, hosts and group names live;
+  the counter shows `found/total`. Clicking a link opens it in a new tab
+  and clears the filter automatically (same behavior as the board).
+  `Esc` clears the filter first, then closes the page.
+- **Adopt into the board** — the **+** button on each card opens the normal
+  link dialog with name and URL pre-filled; pick the target group and save.
+- **Edit mode** — the **✎** topbar button edits the bookmarks page when it
+  is open (exactly like the board): click a card to edit name/URL/icon with
+  the icon picker, ✕ deletes, drag & drop reorders links and groups, group
+  titles are renamed inline, 🗑 deletes a group (its links move to another
+  group), "+ Add link" adds a bookmark, the **＋** button adds a new group
+  (visible only while editing).
+
+Everything is saved automatically to the server, like the board.

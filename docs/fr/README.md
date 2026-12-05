@@ -6,7 +6,7 @@ tuiles dans des groupes librement organisables — avec stockage côté serveur,
 d'outils de build, aucune dépendance à l'exécution : uniquement des fichiers
 statiques et un petit backend Python (stdlib uniquement).
 
-![Version](https://img.shields.io/badge/version-1.12.0-alpha-blue)
+![Version](https://img.shields.io/badge/version-1.13.0-alpha-blue)
 ![Python](https://img.shields.io/badge/python-3.12-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -20,13 +20,18 @@ statiques et un petit backend Python (stdlib uniquement).
   pour les liens *et* les groupes
 - **Recherche** — filtre en direct, `Ctrl+K`, effacement automatique après
   un clic sur un résultat
-- **6 thèmes** — Binary, Phosphor, Amber, Arctic (clair), Deep Space,
-  Contraste élevé ; **couleur d'accent libre par thème**
+- **7 thèmes** — Binary, Phosphor, Amber, Arctic (clair), Deep Space,
+  Contraste élevé, Verre (semi-transparent) ; **couleur d'accent libre par thème**
 - **5 fonds** — Circuit imprimé (animé), Lightcycles (avec collisions et
   explosions), Champ stellaire avec astéroïdes, Statique, image personnelle
 - **24 langues** — dont RTL (arabe), détection automatique de la langue
 - **Branding** — texte de barre supérieur personnalisé, favicon personnel
 - **Synchro serveur** — enregistrement protégé par jeton, export/import JSON
+- **Favoris du navigateur** — importez un export de favoris (HTML Netscape
+  depuis Chrome/Edge/Firefox/Vivaldi) dans une page de favoris séparée, avec
+  regroupement par dossiers, recherche en direct et le même mode d'édition
+  que le tableau de bord ; chaque favori peut être adopté dans le tableau
+  d'un clic
 - **Table ARP & répartition IP** — vue des appareils en direct depuis les API
   routeurs (OPNsense : ARP + baux DHCP, mDNS passif), identification fabricant
   via IEEE OUI (~58k entrées), graphe agrégé avec clusters par zone et liste
@@ -153,6 +158,16 @@ Les appareils de toutes les sources sont fusionnés (par MAC, sinon par IP),
 les fabricants proviennent du registre IEEE OUI embarqué, et chaque appareil
 affiche ses sources et son niveau de confiance. La vue topologie est en
 lecture seule : Zentrix n'écrit jamais dans le routeur.
+
+**IPv6 :** les lignes ARP avec adresses IPv6 (et la table NDP, si l'API la
+fournit) remplissent le champ IPv6 de l'appareil — un appareil peut lister
+une IPv4 et une IPv6 simultanément.
+
+**Règle du statut en ligne :** un bail DHCP ne prouve jamais l'accessibilité —
+l'activité provient des tables ARP/NDP (ou du statut vérifié par le routeur
+lui-même). Un appareil avec un bail valide mais sans entrée ARP/NDP apparaît
+donc comme *inconnu* (gris), pas en ligne — le bail survit simplement à
+l'appareil éteint.
 
 **FRITZ!Box (TR-064)** — le routeur AVM classique est également pris en
 charge : SOAP sur HTTP (port 49000) avec authentification HTTP-Digest, liste

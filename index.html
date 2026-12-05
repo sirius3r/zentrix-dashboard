@@ -676,6 +676,25 @@ body.clock-hidden .topbar .clock ~ .sync-chip { margin-left: auto; }
 /* ============ TOPOLOGY VIEW (Phase 1) ============ */
 .topo-icon { display: block; }
 #btn-topology svg { vertical-align: middle; }
+/* ---------- bookmarks view (nutzt Board-Klassen: .group/.card — Theme-identisch) ---------- */
+/* ---------- bookmarks view (nutzt Board-Klassen: .group/.card — Theme-identisch) ---------- */
+#bookmarks-view { max-width: min(2200px, 92vw); margin: 0 auto;
+  padding: clamp(12px, 2vw, 32px) clamp(12px, 2.5vw, 56px) 40px; position: relative; }
+.bmv-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.bmv-head h2 { font-size: 15px; letter-spacing: 2px; margin: 0; }
+.bmv-head h2::before { content: "// "; color: var(--accent); }
+.bmv-count { color: var(--ink-3); font-size: 11px; }
+.bmv-head .spacer { flex: 1; }
+#bmv-search { flex: 0 1 320px; min-width: 140px; }
+#bmv-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-items: start; }
+@media (max-width: 900px) { #bmv-groups { grid-template-columns: 1fr; } }
+#bookmarks-view .bmv-adopt { display: flex; flex: none; width: 26px; height: 26px;
+  align-items: center; justify-content: center; border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong); background: transparent; color: var(--ink-2);
+  font-size: 15px; line-height: 1; cursor: pointer; padding: 0; }
+#bookmarks-view .bmv-adopt:hover { border-color: var(--accent); color: var(--accent); }
+#bmv-empty { color: var(--ink-3); font-size: 12px; padding: 24px 0; }
+
 #topology-view { max-width: min(2200px, 96vw); margin: 0 auto; padding: clamp(12px, 2vw, 32px) clamp(12px, 2.5vw, 56px) 40px; position: relative; z-index: 1; }
 .topo-head { display: flex; align-items: baseline; gap: 18px; margin-bottom: 14px; flex-wrap: wrap; }
 .topo-title { font-family: var(--mono); font-size: clamp(13px, 1.1vw, 17px); letter-spacing: 0.08em; color: var(--ink-1); }
@@ -776,6 +795,7 @@ body.clock-hidden .topbar .clock ~ .sync-chip { margin-left: auto; }
   <span class="sync-chip" id="sync-chip" title="Speicherstatus">…</span>
   <button class="btn icon-btn search-toggle" id="btn-search-toggle" title="Suche einblenden" aria-label="Suche">⌕</button>
   <button class="btn icon-btn" id="btn-topology" title="Netzwerk-Topologie" aria-label="ARP-Tabelle &amp; IP-Verteilung"><svg class="topo-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="6.2" y="1.6" width="3.6" height="3.6" rx="0.8" stroke="currentColor" stroke-width="1.3"/><rect x="1.2" y="10.8" width="3.6" height="3.6" rx="0.8" stroke="currentColor" stroke-width="1.3"/><rect x="11.2" y="10.8" width="3.6" height="3.6" rx="0.8" stroke="currentColor" stroke-width="1.3"/><path d="M8 5.2v3.2M9.8 10.6H6.2M4.8 12.6h-0.1M11.2 12.6h0.1" stroke="currentColor" stroke-width="1.3"/><path d="M8 8.4 3 10.8M8 8.4l5 2.4" stroke="currentColor" stroke-width="1.3"/></svg></button>
+      <button class="btn icon-btn" id="btn-bookmarks-view" title="Lesezeichen" aria-label="Lesezeichen"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a1 1 0 0 1 1 1V14l-5-3-5 3V3.5a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
   <button class="btn icon-btn" id="btn-edit" title="Bearbeiten">✎</button>
   <button class="btn icon-btn" id="btn-settings" title="Einstellungen öffnen" aria-haspopup="dialog">⚙</button>
 </header>
@@ -822,6 +842,20 @@ body.clock-hidden .topbar .clock ~ .sync-chip { margin-left: auto; }
   <div class="topo-detail" id="topo-detail" style="display:none"></div>
 </section>
 
+  <section id="bookmarks-view" style="display:none" aria-label="Lesezeichen">
+    <div class="bmv-head">
+      <h2 id="bmv-title">Lesezeichen</h2>
+      <span class="bmv-count" id="bmv-count"></span>
+      <span class="spacer"></span>
+      <input type="search" class="search" id="bmv-search" autocomplete="off" style="max-width:260px">
+      <button class="btn" id="btn-bmv-addgroup" title="Neue Gruppe" style="display:none">＋</button>
+      <button class="btn" id="btn-bmv-close" title="Schließen">✕</button>
+    </div>
+    <div id="bmv-empty" style="display:none"></div>
+    <div id="bmv-groups"></div>
+  </section>
+
+
 <div class="no-results" id="no-results">keine Treffer — Suchbegriff anpassen</div>
 
 <div class="addgroup-wrap" style="max-width:1440px;margin:0 auto;padding:0 28px;position:relative;z-index:1;">
@@ -860,6 +894,18 @@ body.clock-hidden .topbar .clock ~ .sync-chip { margin-left: auto; }
     <div class="modal-actions">
       <button class="btn" id="btn-cancel">Abbrechen</button>
       <button class="btn primary" id="btn-save">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="bm-backdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="bm-title">Lesezeichen importieren</h3>
+    <div class="hint" id="bm-summary"></div>
+    <div id="bm-list" style="max-height:50vh;overflow-y:auto;margin:12px 0"></div>
+    <div class="modal-actions">
+      <button class="btn" id="bm-cancel">Abbrechen</button>
+      <button class="btn primary" id="bm-do-import">Importieren</button>
     </div>
   </div>
 </div>
@@ -1107,6 +1153,15 @@ body.clock-hidden .topbar .clock ~ .sync-chip { margin-left: auto; }
         <button class="btn danger" id="btn-reset">⟲ Neu laden</button>
       </div>
       <input type="file" id="file-import" accept=".json" style="display:none">
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label" id="lbl-bm-import">Browser-Lesezeichen</div>
+      <div class="settings-hint" id="hint-bm">Bookmarks.html-Export aus Chrome, Edge, Firefox oder Vivaldi importieren. Ordner werden zu Gruppen, bestehende Links werden nicht verändert.</div>
+      <div class="settings-actions">
+        <button class="btn" id="btn-bookmarks">⭱ Import</button>
+      </div>
+      <input type="file" id="file-bookmarks" accept=".html,.htm,text/html" style="display:none">
     </div>
 
     </div><!-- /pane-data -->

@@ -220,6 +220,13 @@ function applyI18n() {
     );
   }
   const lblFor = (id, txt) => { const el = $id(id); if (el) el.textContent = txt; };
+  lblFor("lbl-bm-import", t("bm_section"));
+  lblFor("hint-bm", t("bm_hint"));
+  const btnBookmarks = $id("btn-bookmarks"); if (btnBookmarks) { btnBookmarks.textContent = t("bm_import"); btnBookmarks.title = t("bm_import_title"); }
+  const btnBmv = $id("btn-bookmarks-view"); if (btnBmv) btnBmv.title = t("bmv_btn_title");
+  lblFor("bmv-title", t("bmv_title"));
+  lblFor("bmv-empty", t("bmv_empty"));
+  const bmvClose = $id("btn-bmv-close"); if (bmvClose) bmvClose.title = t("bmv_close");
   lblFor("modal-title", editingLink ? t("modal_edit_title") : t("modal_add_title"));
   /* topology view (ARP-Tabelle & IP-Verteilung) */
   lblFor("lbl-topo-title", t("topo_title", "ARP-TABELLE & IP-VERTEILUNG"));
@@ -559,7 +566,10 @@ document.addEventListener("zentrix-bg-loaded", () => setTimeout(adaptGroupHeader
 window.ZENTRIX_ADAPT = adaptGroupHeaders;   /* exposed for tests + manual re-run */
 
 /* ---- render ---- */
+let activeScope = "groups";
+function scopeEditMode() { return activeScope === "bookmarks" ? bmvEditMode : editMode; }
 function render(filter = "") {
+  activeScope = "groups";
   const board = $("#board");
   board.textContent = "";
   const q = filter.trim().toLowerCase();
@@ -765,7 +775,7 @@ function cardEl(link, group) {
   a.href = url;
   a.target = "_blank";
   a.rel = "noopener noreferrer";
-  a.draggable = editMode;
+  a.draggable = scopeEditMode();
   a.dataset.url = url;
 
   const ico = document.createElement("div");
@@ -806,18 +816,41 @@ function cardEl(link, group) {
   del.addEventListener("click", (e) => {
     e.preventDefault(); e.stopPropagation();
     group.links = group.links.filter(l => l !== link);
-    save(); render($("#search").value); toast(t("toast_link_deleted"));
+    save();
+    if (activeScope === "bookmarks") renderBookmarkView();
+    render($("#search").value); toast(t("toast_link_deleted"));
   });
 
   a.append(ico, meta, dot, del);
 
+  /* bookmarks view only: adopt this bookmark into the dashboard board */
+  if (activeScope === "bookmarks") {
+    const adopt = document.createElement("button");
+    adopt.className = "bmv-adopt";
+    adopt.textContent = "+";
+    adopt.title = t("bmv_add_board");
+    adopt.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      openModal(null, null, "groups");
+      const fn = $("#f-name"), fu = $("#f-url");
+      if (fn) fn.value = link.name;
+      if (fu) fu.value = link.url;
+    });
+    a.append(adopt);
+  }
+
   /* edit on click in edit mode; after opening a search hit, auto-clear the
      search field so a new term can be typed immediately (no ESC needed) */
   a.addEventListener("click", (e) => {
-    if (editMode) { e.preventDefault(); openModal(link, group); return; }
+    if (scopeEditMode()) { e.preventDefault(); openModal(link, group, activeScope === "bookmarks" ? "bookmarks" : undefined); return; }
     const search = $("#search");
     if (search && search.value) {
       setTimeout(() => { search.value = ""; render(""); }, 120);
+    }
+    /* Lesezeichen-Ansicht: Filter wie im Board nach dem Öffnen zurücksetzen */
+    if (activeScope === "bookmarks") {
+      const bs = $("#bmv-search");
+      if (bs && bs.value) { setTimeout(() => { bs.value = ""; bmvFilter = ""; renderBookmarkView(); }, 120); }
     }
     /* narrow screens: search was opened via magnifier → auto-hide again */
     setTimeout(hideSearchOnMobileAfterNav, 150);
@@ -825,26 +858,29 @@ function cardEl(link, group) {
 
   /* drag & drop reorder / move between groups */
   a.addEventListener("dragstart", (e) => {
-    if (!editMode) { e.preventDefault(); return; }
+    if (!scopeEditMode()) { e.preventDefault(); return; }
     e.dataTransfer.setData("text/plain", JSON.stringify({ group: group.id, name: link.name, url: link.url, icon: link.icon }));
     a.classList.add("dragging");
   });
   a.addEventListener("dragend", () => a.classList.remove("dragging"));
-  a.addEventListener("dragover", (e) => { if (editMode) { e.preventDefault(); a.classList.add("drag-over"); } });
+  a.addEventListener("dragover", (e) => { if (scopeEditMode()) { e.preventDefault(); a.classList.add("drag-over"); } });
   a.addEventListener("dragleave", () => a.classList.remove("drag-over"));
   a.addEventListener("drop", (e) => {
-    if (!editMode) return;
+    if (!scopeEditMode()) return;
     e.preventDefault(); a.classList.remove("drag-over");
     try {
       const payload = JSON.parse(e.dataTransfer.getData("text/plain"));
-      const srcGroup = data.groups.find(g => g.id === payload.group);
+      const pool = activeScope === "bookmarks" ? (data.bookmarks || []) : data.groups;
+      const srcGroup = pool.find(g => g.id === payload.group);
       if (!srcGroup) return;
       const srcLink = srcGroup.links.find(l => l.name === payload.name && l.url === payload.url);
       if (!srcLink) return;
       srcGroup.links = srcGroup.links.filter(l => l !== srcLink);
       const targetIdx = group.links.indexOf(link);
       group.links.splice(targetIdx, 0, srcLink);
-      save(); render($("#search").value);
+      save();
+      if (activeScope === "bookmarks") renderBookmarkView();
+      render($("#search").value);
     } catch {}
   });
 
@@ -852,19 +888,25 @@ function cardEl(link, group) {
 }
 
 /* ---- modal (WYSIWYG link editor) ---- */
-function openModal(link, group) {
+let modalScope = "groups"; // "groups" = Board, "bookmarks" = Lesezeichen-Seite
+function openModal(link, group, scope) {
+  modalScope = scope || "groups";
   editingLink = link;
   editingGroup = group;
   $("#modal-title").textContent = link ? t("modal_edit_title") : t("modal_add_title");
   $("#f-name").value = link ? link.name : "";
   $("#f-url").value = link ? link.url : "";
   $("#f-icon").value = link ? (link.icon || "") : "";
-  $("#f-group").value = group ? group.id : data.groups[0]?.id;
+  const pool = modalScope === "bookmarks" ? (data.bookmarks || []) : data.groups;
+  const sel = $("#f-group");
+  sel.textContent = "";
+  for (const g of pool) { const opt = document.createElement("option"); opt.value = g.id; opt.textContent = g.name; sel.appendChild(opt); }
+  $("#f-group").value = group ? group.id : (pool[0] && pool[0].id);
   renderIconPreview();
   $("#modal-backdrop").classList.add("open");
   $("#f-name").focus();
 }
-function closeModal() { $("#modal-backdrop").classList.remove("open"); editingLink = null; editingGroup = null; }
+function closeModal() { $("#modal-backdrop").classList.remove("open"); editingLink = null; editingGroup = null; modalScope = "groups"; }
 
 function renderIconPreview() {
   const box = $("#icon-preview");
@@ -1030,12 +1072,13 @@ $("#btn-save").addEventListener("click", () => {
   if (!name) { toast(t("toast_name_missing")); $("#f-name").focus(); return; }
   if (!url) { toast(t("toast_url_invalid")); $("#f-url").focus(); return; }
 
-  const targetGroup = data.groups.find(g => g.id === groupId);
+  const pool = modalScope === "bookmarks" ? (data.bookmarks || []) : data.groups;
+  const targetGroup = pool.find(g => g.id === groupId);
   if (!targetGroup) { toast(t("toast_group_target_missing")); return; }
 
   if (editingLink) {
     /* remove from old group, add/update in target group */
-    for (const g of data.groups) {
+    for (const g of pool) {
       const idx = g.links.indexOf(editingLink);
       if (idx > -1) g.links.splice(idx, 1);
     }
@@ -1043,7 +1086,11 @@ $("#btn-save").addEventListener("click", () => {
   } else {
     targetGroup.links.push({ name, url, icon: icon || null });
   }
-  save(); closeModal(); render($("#search").value);
+  save();
+  const wasBookmarks = modalScope === "bookmarks";
+  closeModal();
+  if (wasBookmarks) renderBookmarkView();
+  render($("#search").value);
   toast(editingLink ? t("toast_link_updated") : t("toast_link_added"));
 });
 $("#btn-cancel").addEventListener("click", closeModal);
@@ -1053,15 +1100,28 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal
 
 /* ---- edit mode toggle ---- */
 $("#btn-edit").addEventListener("click", () => {
-  editMode = !editMode;
-  document.body.classList.toggle("edit-mode", editMode);
+  /* EIN Bearbeiten-Button: schaltet den Edit-Modus der gerade aktiven Ansicht
+     (Lesezeichen-Ansicht offen → deren Edit-Modus, sonst der des Boards) */
+  const inBmv = $("#bookmarks-view").style.display !== "none";
+  if (inBmv) {
+    bmvEditMode = !bmvEditMode;
+    if (bmvEditMode) editMode = false;
+    syncBmAddGroup();
+    renderBookmarkView();
+  } else {
+    editMode = !editMode;
+    if (editMode) bmvEditMode = false;
+    syncBmAddGroup();
+  }
+  const editing = inBmv ? bmvEditMode : editMode;
+  document.body.classList.toggle("edit-mode", editMode || bmvEditMode);
   /* icon-only button: ✓ while editing, ✎ otherwise (labels go to title/aria) */
-  $("#btn-edit").textContent = editMode ? "✓" : "✎";
-  $("#btn-edit").title = editMode ? t("done") : t("edit");
+  $("#btn-edit").textContent = editing ? "✓" : "✎";
+  $("#btn-edit").title = editing ? t("done") : t("edit");
   $("#btn-edit").setAttribute("aria-label", $("#btn-edit").title);
-  $("#btn-edit").classList.toggle("primary", !editMode);
-  render($("#search").value);
-  toast(editMode ? t("toast_edit_on") : t("toast_edit_off"));
+  $("#btn-edit").classList.toggle("primary", !editing);
+  if (!inBmv) render($("#search").value);
+  toast(editing ? t("toast_edit_on") : t("toast_edit_off"));
 });
 
 /* ---- add group ---- */
@@ -1098,6 +1158,310 @@ $("#file-import").addEventListener("change", (e) => {
   reader.readAsText(file);
   e.target.value = "";
 });
+/* ---- Browser bookmark import (Netscape HTML, additive) ---- */
+function parseBookmarksHTML(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const groups = [];
+  const addLink = (group, a) => {
+    const url = a.getAttribute("href").trim();
+    if (/^(https?|file):/i.test(url) && !group._seen.has(url)) {
+      group._seen.add(url);
+      group.links.push({ name: (a.textContent || url).trim().slice(0, 120) || url, url });
+    }
+  };
+  /* Ordnerhierarchie → Gruppen: jeder Ordner wird eine eigene Gruppe,
+     verschachtelte Ordner bekommen "Eltern/Kind" als Namen (kein Flatten). */
+  const walk = (dl, pathName) => {
+    const name = pathName.join(" / ");
+    const group = { name: name || t("bm_default_group"), links: [], _seen: new Set() };
+    const direct = [];
+    for (const el of dl.children) {
+      if (el.tagName !== "DT") continue;
+      const h3 = el.querySelector(":scope > h3");
+      const a = el.querySelector(":scope > a");
+      const sub = el.querySelector(":scope > dl");
+      if (a && a.getAttribute("href")) direct.push(a);
+      else if (h3 && sub) walk(sub, [...pathName, h3.textContent.trim()]);
+    }
+    for (const a of direct) addLink(group, a);
+    delete group._seen;
+    if (group.links.length) groups.push(group);
+  };
+  const root = doc.querySelector("dl");
+  if (!root || !root.querySelector("a[href]")) throw new Error(t("bm_bad_file"));
+  const direct = [];
+  for (const el of root.children) {
+    if (el.tagName !== "DT") continue;
+    const h3 = el.querySelector(":scope > h3");
+    const sub = el.querySelector(":scope > dl");
+    const a = el.querySelector(":scope > a");
+    if (h3 && sub) walk(sub, [h3.textContent.trim()]);
+    else if (a && a.getAttribute("href")) direct.push(a);
+  }
+  if (direct.length) {
+    const group = { name: t("bm_default_group"), links: [], _seen: new Set() };
+    for (const a of direct) addLink(group, a);
+    delete group._seen;
+    if (group.links.length) groups.unshift(group);
+  }
+  if (!groups.length) throw new Error(t("bm_bad_file"));
+  return groups;
+}
+
+function normBookmarkUrl(u) {
+  try {
+    const x = new URL(u);
+    let s = x.hostname.toLowerCase() + x.pathname.replace(/\/+$/, "");
+    if (x.search) s += x.search;
+    return s;
+  } catch (e) { return (u || "").trim().toLowerCase(); }
+}
+
+let bmPending = null;
+function openBookmarkPreview(groups) {
+  bmPending = groups;
+  const total = groups.reduce((n, g) => n + g.links.length, 0);
+  $("#bm-summary").textContent = t("bm_found", { n: total, g: groups.length });
+  const list = $("#bm-list");
+  list.innerHTML = "";
+  for (const g of groups) {
+    const row = document.createElement("label");
+    row.className = "bm-row";
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = true; cb.dataset.bm = g.name;
+    const span = document.createElement("span");
+    span.textContent = g.name + " (" + g.links.length + ")";
+    row.append(cb, span);
+    list.append(row);
+  }
+  $("#bm-do-import").textContent = t("bm_import_btn");
+  $("#bm-cancel").textContent = t("bm_cancel_btn");
+  $("#bm-title").textContent = t("bm_preview_title");
+  $("#bm-backdrop").classList.add("open");
+}
+function closeBookmarkPreview() { $("#bm-backdrop").classList.remove("open"); bmPending = null; }
+
+$("#btn-bookmarks").addEventListener("click", () => $("#file-bookmarks").click());
+$("#file-bookmarks").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const groups = parseBookmarksHTML(String(reader.result));
+      if (!groups.length) throw new Error(t("bm_bad_file"));
+      openBookmarkPreview(groups);
+    } catch (err) { toast(t("toast_bm_fail", { msg: err.message })); }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+$("#bm-cancel").addEventListener("click", closeBookmarkPreview);
+$("#bm-backdrop").addEventListener("click", (e) => { if (e.target.id === "bm-backdrop") closeBookmarkPreview(); });
+$("#bm-do-import").addEventListener("click", () => {
+  if (!bmPending) return;
+  const chosen = new Set([...$("#bm-list").querySelectorAll("input:checked")].map((cb) => cb.dataset.bm));
+  if (!Array.isArray(data.bookmarks)) data.bookmarks = [];
+  /* bestehende URLs (normalisiert) — Duplikate werden übersprungen (Board + Bookmarks) */
+  const existing = new Set();
+  for (const g of data.groups) for (const l of g.links) existing.add(normBookmarkUrl(l.url));
+  for (const g of data.bookmarks) for (const l of g.links) existing.add(normBookmarkUrl(l.url));
+  const byName = new Map(data.bookmarks.map((g) => [g.name.toLowerCase(), g]));
+  let imported = 0, skipped = 0;
+  for (const g of bmPending) {
+    if (!chosen.has(g.name)) continue;
+    let target = byName.get(g.name.toLowerCase());
+    if (!target) { target = { id: uid(), name: g.name, links: [] }; data.bookmarks.push(target); byName.set(g.name.toLowerCase(), target); }
+    for (const l of g.links) {
+      const k = normBookmarkUrl(l.url);
+      if (existing.has(k)) { skipped++; continue; }
+      existing.add(k);
+      target.links.push({ name: l.name, url: l.url, icon: null });
+      imported++;
+    }
+  }
+  closeBookmarkPreview();
+  if (imported > 0) { save(); render($("#search").value); if (bmvOpen) renderBookmarkView(); }
+  toast(t("toast_bm_ok", { n: imported, s: skipped }));
+});
+
+/* ---- bookmarks view (separate page, like topology) ---- */
+let bmvOpen = false;
+function hostOf(u) { try { return new URL(u).hostname; } catch (e) { return u; } }
+let bmvFilter = "";
+function renderBookmarkView() {
+  activeScope = "bookmarks";
+  const bms = Array.isArray(data.bookmarks) ? data.bookmarks : [];
+  const q = bmvFilter.trim().toLowerCase();
+  const linkMatch = (l) => !q || (l.name + " " + l.url).toLowerCase().includes(q);
+  const shown = bms.filter((g) => !q || (g.name || "").toLowerCase().includes(q)
+      || g.links.some(linkMatch));
+  const shownTotal = bms.reduce((n, g) => n + (q && !(g.name || "").toLowerCase().includes(q)
+      ? g.links.filter(linkMatch).length
+      : g.links.length), 0);
+  $("#bmv-count").textContent = q
+    ? t("bmv_count_filtered", { n: shownTotal, t: bms.reduce((n, g) => n + g.links.length, 0) })
+    : t("bmv_count", { n: shownTotal, g: bms.length });
+  const empty = $("#bmv-empty");
+  empty.style.display = shownTotal ? "none" : "";
+  empty.textContent = q ? t("bmv_no_hits") : t("bmv_empty");
+  const wrap = $("#bmv-groups");
+  wrap.innerHTML = "";
+
+  for (const g of shown) {
+    if (!q && !g.links.length && !bmvEditMode) continue;
+    const links = q ? g.links.filter(linkMatch) : g.links;
+
+    const group = document.createElement("section");
+    group.className = "group";
+    group.dataset.groupId = g.id;
+
+    /* head — identisch zum Board */
+    const head = document.createElement("div");
+    head.className = "group-head";
+    const title = document.createElement("h2");
+    title.className = "group-title";
+    title.textContent = g.name;
+    title.contentEditable = bmvEditMode ? "true" : "false";
+    title.spellcheck = false;
+    title.addEventListener("blur", () => {
+      const v = title.textContent.trim();
+      if (v && v !== g.name) { g.name = v; save(); toast(t("toast_group_renamed")); }
+      else title.textContent = g.name;
+      renderBookmarkView();
+    });
+    title.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); title.blur(); } });
+
+    const count = document.createElement("span");
+    count.className = "group-count";
+    count.textContent = t("group_count", { n: links.length });
+
+    const delGroup = document.createElement("button");
+    delGroup.className = "del-group";
+    delGroup.textContent = "🗑";
+    delGroup.title = t("del_group_title");
+    const actions = document.createElement("div");
+    actions.className = "group-actions";
+    const addBtn = document.createElement("button");
+    addBtn.className = "btn";
+    addBtn.textContent = t("add_link");
+    addBtn.addEventListener("click", () => openModal(null, g, "bookmarks"));
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn danger";
+    delBtn.textContent = t("del_group_btn");
+    delBtn.title = t("del_group_title");
+    delBtn.addEventListener("click", () => {
+      const fallback = data.bookmarks.find(x => x.id !== g.id);
+      if (!confirm(t("confirm_del_group", { name: g.name, target: (fallback || {}).name || "?" }))) return;
+      if (data.bookmarks.length <= 1) {
+        data.bookmarks = [{ id: uid(), name: t("new_group_name"), links: [...g.links] }];
+      } else {
+        if (fallback) fallback.links.push(...g.links);
+        data.bookmarks = data.bookmarks.filter(x => x.id !== g.id);
+      }
+      save(); renderBookmarkView(); toast(t("toast_group_deleted"));
+    });
+    actions.append(addBtn, delBtn);
+    delGroup.addEventListener("click", () => delBtn.click());
+    head.append(title, count, delGroup, actions);
+
+    /* group drag handle — identisch zum Board */
+    if (bmvEditMode && !q && bms.length > 1) {
+      const dh = document.createElement("span");
+      dh.className = "group-drag-handle";
+      dh.textContent = "⠿";
+      dh.title = t("drag_handle_title");
+      dh.draggable = true;
+      dh.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData("application/x-zentrix-group", g.id);
+        e.dataTransfer.effectAllowed = "move";
+        group.classList.add("group-dragging");
+      });
+      dh.addEventListener("dragend", () => group.classList.remove("group-dragging"));
+      group.addEventListener("dragover", (e) => {
+        if (!bmvEditMode || !e.dataTransfer.types.includes("application/x-zentrix-group")) return;
+        e.preventDefault(); group.classList.add("group-drag-over");
+      });
+      group.addEventListener("dragleave", () => group.classList.remove("group-drag-over"));
+      group.addEventListener("drop", (e) => {
+        if (!bmvEditMode) return;
+        const draggedId = e.dataTransfer.getData("application/x-zentrix-group");
+        if (!draggedId || draggedId === g.id) { group.classList.remove("group-drag-over"); return; }
+        e.preventDefault(); group.classList.remove("group-drag-over");
+        const fromIdx = data.bookmarks.findIndex(x => x.id === draggedId);
+        const targetIdx = data.bookmarks.findIndex(x => x.id === g.id);
+        if (fromIdx < 0 || targetIdx < 0) return;
+        const [moved] = data.bookmarks.splice(fromIdx, 1);
+        const insertIdx = data.bookmarks.findIndex(x => x.id === g.id);
+        data.bookmarks.splice(insertIdx < 0 ? targetIdx : insertIdx, 0, moved);
+        save(); renderBookmarkView(); toast(t("toast_order_saved"));
+      });
+      head.append(dh);
+    }
+    group.appendChild(head);
+
+    /* grid — identisch zum Board, Karten via cardEl (gleiche Frost-Optik) */
+    const grid = document.createElement("div");
+    const layoutMode = groupLayoutOf(g.id);
+    grid.className = "grid" + (layoutMode === "grid" ? " layout-grid" : "");
+    grid.dataset.groupId = g.id;
+    for (const link of links) grid.appendChild(cardEl(link, g));
+    if (bmvEditMode && !q) {
+      const add = document.createElement("button");
+      add.className = "add-card";
+      add.textContent = t("add_link_btn");
+      add.addEventListener("click", () => openModal(null, g, "bookmarks"));
+      grid.appendChild(add);
+    }
+    group.appendChild(grid);
+    wrap.appendChild(group);
+  }
+}
+
+function openBookmarkView() {
+  bmvOpen = true;
+  syncBmAddGroup();
+  bmvFilter = ""; $("#bmv-search").value = "";
+  $("#bmv-search").placeholder = t("bmv_search_placeholder");
+  $("#bookmarks-view").style.display = "";
+  $("#board").style.display = "none";
+  document.querySelector(".searchwrap").style.display = "none";
+  $("#no-results").style.display = "none";
+  $("#btn-bookmarks-view").classList.add("active");
+  /* Topologie schließen, falls offen (Ihre closeView-Klasse zurücksetzen) */
+  const topo = $("#topology-view");
+  if (topo && topo.style.display !== "none") {
+    topo.style.display = "none";
+    $("#btn-topology").classList.remove("active");
+  }
+  renderBookmarkView();
+}
+function closeBookmarkView() {
+  bmvOpen = false;
+  bmvFilter = ""; const bs = $("#bmv-search"); if (bs) bs.value = "";
+  $("#bookmarks-view").style.display = "none";
+  $("#board").style.display = "";
+  document.querySelector(".searchwrap").style.display = "";
+  $("#btn-bookmarks-view").classList.remove("active");
+}
+let bmvEditMode = false;
+function syncBmAddGroup() { const b = $("#btn-bmv-addgroup"); if (b) b.style.display = bmvEditMode ? "" : "none"; }
+$("#btn-bmv-addgroup").addEventListener("click", () => {
+  if (!Array.isArray(data.bookmarks)) data.bookmarks = [];
+  data.bookmarks.push({ id: uid(), name: t("bmv_new_group"), links: [] });
+  save(); renderBookmarkView(); toast(t("toast_group_added"));
+});
+$("#bmv-search").addEventListener("input", (e) => { bmvFilter = e.target.value; renderBookmarkView(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.activeElement === $("#bmv-search")) {
+    if ($("#bmv-search").value) { $("#bmv-search").value = ""; bmvFilter = ""; renderBookmarkView(); }
+    else closeBookmarkView();
+  }
+});
+$("#btn-bookmarks-view").addEventListener("click", () => (bmvOpen ? closeBookmarkView() : openBookmarkView()));
+$("#btn-bmv-close").addEventListener("click", closeBookmarkView);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && bmvOpen && document.activeElement !== $("#bmv-search")) closeBookmarkView(); });
+
 $("#btn-reset").addEventListener("click", async () => {
   if (!confirm(t("confirm_reset"))) return;
   const ok = await serverLoad();

@@ -1,6 +1,6 @@
 # Zentrix Homelab Dashboard — Benutzerhandbuch
 
-**Version 1.8.0** · Stand: September 2026
+**Version 1.13.0** · Stand: Dezember 2026
 
 Das Zentrix-Dashboard ist ein leichtgewichtiges Homelab-Dashboard im
 „Binary"-Design: alle Dienste des Homelabs als Kacheln in frei anordnbaren
@@ -63,8 +63,13 @@ Von links nach rechts:
   ausblendbar
 - **Sync-Chip** — zeigt den Speicherstatus (siehe Abschnitt 10)
 - **⌕ (Lupe)** — nur auf schmalen Bildschirmen: blendet die Suchzeile ein
-- **✎ (Stift)** — Bearbeitungsmodus ein/aus (im Modus: **✓**); Icon-only mit
-  Tooltip, damit die Topbar auf jeder Breite einzeilig bleibt
+- **⌖ (Netzwerk-Icon)** — öffnet die Ansicht *ARP-Tabelle & IP-Verteilung*
+  (Kapitel 17)
+- **🔖 (Lesezeichen-Icon)** — öffnet die Lesezeichen-Seite (Kapitel 19)
+- **✎ (Stift)** — Bearbeitungsmodus ein/aus (im Modus: **✓**) für die gerade
+  aktive Ansicht — das Board oder, wenn die Lesezeichen-Seite offen ist,
+  deren Gruppen und Lesezeichen; Icon-only mit Tooltip, damit die Topbar auf
+  jeder Breite einzeilig bleibt
 - **⚙ (Zahnrad)** — öffnet das Einstellungs-Panel
 
 Wird die Uhr ausgeblendet, rücken Sync-Chip und alle Buttons sauber an den
@@ -190,7 +195,7 @@ das Panel schließt über **Verlassen** oder `Esc`.
 
 ## 7. Themes
 
-Sechs Themes, jeweils mit frei wählbarer Akzentfarbe (siehe 9.3):
+Sieben Themes, jeweils mit frei wählbarer Akzentfarbe (siehe 9.3):
 
 | Theme | Look |
 |---|---|
@@ -200,6 +205,7 @@ Sechs Themes, jeweils mit frei wählbarer Akzentfarbe (siehe 9.3):
 | Arctic | **Hell** — weiße Oberfläche, dunkelgrüner Akzent |
 | Deep Space | Tiefes Blauviolett + Indigo-Akzent (passt zum Sternenfeld) |
 | Kontrastreich | Schwarz + Cyan, stärkste Kontraste (Barrierefreiheit) |
+| Glas (Halbtransparent) | Milchglas-Flächen über dem Hintergrundfoto — Gradient-Scrims halten den Text lesbar, während das Foto durchscheint |
 
 Die Akzentfarbe färbt auch die animierten Hintergründe mit ein.
 
@@ -507,6 +513,19 @@ bzw. Session-Infos (OpenVPN/IPsec).
 - Benötigte OPNsense-Berechtigungen — siehe README-Abschnitt
   *ARP-Tabelle & IP-Verteilung*: **Diagnostics: ARP Table** und **Diagnostics:
   Network Insight** (zusätzlich DHCP-Lesezugriff für Lease-Daten).
+
+### 17.5 IPv6 & der Online-Status
+
+- **IPv6** — ARP-Zeilen mit IPv6-Adressen (und die NDP-Tabelle, sofern die
+  API sie bereitstellt) füllen das IPv6-Feld des Geräts; ein Gerät kann IPv4
+  und IPv6 nebeneinander zeigen, beide sind durchsuchbar und in den Details
+  sichtbar.
+- **Was „online" bedeutet** — eine DHCP-Lease beweist keine Erreichbarkeit:
+  der Status stammt aus den ARP-/NDP-Tabellen (bzw. dem vom Router selbst
+  verifizierten Status). Ein Gerät mit unabgelaufener Lease, aber ohne
+  ARP/NDP-Eintrag wird als **unbekannt (grau)** angezeigt — typischerweise
+  ein aktuell ausgeschaltetes Gerät, dessen Lease es schlicht überlebt.
+  Abgelaufene Leases bleiben gelistet, damit Geister-Geräte sichtbar bleiben.
 ---
 
 ## 18. Dynamisches DNS (DDNS-Updater)
@@ -550,3 +569,47 @@ Nach 3 Fehlern in Folge pausiert der Updater 5 Minuten — DDNS-Anbieter
 sperren abusive Clients. Updates werden nur gesendet, wenn der A-Record
 tatsächlich von der aktuellen öffentlichen IP abweicht (keine
 Keep-alive-Pings).
+
+
+---
+
+## 19. Browser-Lesezeichen
+
+Der **🔖 (Lesezeichen)-Button** in der Topbar öffnet die Lesezeichen-Seite —
+ein vollwertiger Ersatz für die Lesezeichenverwaltung des Browsers,
+serverseitig zusammen mit den Dashboard-Daten gespeichert.
+
+### 19.1 Importieren
+
+⚙ → **Daten** → *Browser-Lesezeichen* → eine **Bookmarks.html**-Exportdatei
+wählen (Chrome: Lesezeichenmanager → ⋮ → Lesezeichen exportieren;
+Edge/Firefox/Vivaldi: dasselbe Netscape-Format).
+
+- Ordner werden zu Gruppen; verschachtelte Ordner werden zu Gruppen mit
+  Namen `Eltern / Kind`, damit nichts kollidiert.
+- Der Vorschau-Dialog listet jede gefundene Gruppe mit ihrer Link-Anzahl —
+  wähle die zu importierenden Gruppen (z. B. die Lesezeichenleiste
+  abwählen, falls nicht benötigt).
+- Der Import ist **additiv**: URLs werden normalisiert (Host + Pfad) und
+  gegen bestehende Links und Lesezeichen verglichen; Duplikate werden
+  übersprungen und gezählt.
+- `javascript:`-Bookmarklets werden ignoriert.
+
+### 19.2 Die Lesezeichen-Seite
+
+- **Suche** — das Feld filtert live über Namen, URLs, Hosts und Gruppennamen;
+  der Zähler zeigt `gefunden/gesamt`. Ein Klick auf einen Link öffnet ihn in
+  einem neuen Tab und leert den Filter automatisch (wie im Board). `Esc`
+  löscht zuerst den Filter, danach schließt es die Seite.
+- **Ins Board übernehmen** — der **+**-Knopf auf jeder Karte öffnet den
+  normalen Link-Dialog mit vorbefülltem Namen und URL; Ziel-Gruppe wählen
+  und speichern.
+- **Bearbeitungsmodus** — der **✎**-Knopf in der Topbar bearbeitet die
+  Lesezeichen-Seite, solange sie geöffnet ist (exakt wie im Board): Karte
+  anklicken bearbeitet Name/URL/Icon mit dem Icon-Picker, ✕ löscht,
+  Drag & Drop sortiert Links und Gruppen, Gruppentitel werden inline
+  umbenannt, 🗑 löscht eine Gruppe (ihre Links wandern in eine andere
+  Gruppe), „+ Link hinzufügen" ergänzt ein Lesezeichen, der **＋**-Knopf
+  legt eine neue Gruppe an (nur im Bearbeitungsmodus sichtbar).
+
+Alles wird wie im Board automatisch auf dem Server gespeichert.

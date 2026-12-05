@@ -6,7 +6,7 @@ Kacheln in frei anordnbaren Gruppen — mit serverseitiger Speicherung,
 Kein Framework, keine Build-Tools, keine Laufzeit-Abhängigkeiten:
 nur statische Dateien plus ein kleines Python-Backend (nur Stdlib).
 
-![Version](https://img.shields.io/badge/version-1.12.0-alpha-blue)
+![Version](https://img.shields.io/badge/version-1.13.0-alpha-blue)
 ![Python](https://img.shields.io/badge/python-3.12-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -15,14 +15,18 @@ nur statische Dateien plus ein kleines Python-Backend (nur Stdlib).
 - **Kacheln & Gruppen** — Links mit Name/URL/Icon, Icon-Picker mit 3.300+
   Icons (inkl. Light/Dark-Varianten), Drag & Drop für Links *und* Gruppen
 - **Suche** — Live-Filter, `Strg+K`, Auto-Leeren nach Trefferklick
-- **6 Themes** — Binary, Phosphor, Amber, Arctic (hell), Deep Space,
-  Kontrastreich; **Akzentfarbe pro Theme frei wählbar**
+- **7 Themes** — Binary, Phosphor, Amber, Arctic (hell), Deep Space,
+  Kontrastreich, Glas (Halbtransparent); **Akzentfarbe pro Theme frei wählbar**
 - **6 Hintergründe** — Leiterplatte (animiert), Lightcycles (mit
   Kollisionen & Explosionen), Sternenfeld mit Asteroiden, Statisch,
   eigenes Bild (Upload)
 - **24 Sprachen** — inkl. RTL (Arabisch), automatische Spracherkennung
 - **Branding** — eigener Topbar-Text, eigenes Favicon
 - **Server-Sync** — Token-geschütztes Speichern, Export/Import als JSON
+- **Browser-Lesezeichen** — Lesezeichen-Export (Netscape-HTML aus
+  Chrome/Edge/Firefox/Vivaldi) importieren in eine separate Lesezeichen-Seite
+  mit ordnerbasierter Gruppierung, Live-Suche und demselben Bearbeiten-Modus
+  wie das Board; jedes Lesezeichen lässt sich mit einem Klick ins Board übernehmen
 - **Netzwerk-Topologie** — Live-Geräteansicht aus Router-APIs (OPNsense: ARP +
   DHCP-Leases, passives mDNS), IEEE-OUI-Herstellererkennung (~58k Einträge),
   Aggregat-Graph mit Bereichs-Clustern und durchsuchbarer Geräteliste
@@ -145,6 +149,16 @@ Geräte aus allen Quellen werden zusammengeführt (primär per MAC, sonst per
 IP), Hersteller stammen aus der mitgelieferten IEEE-OUI-Registrierung, und
 jedes Gerät zeigt seine Quellen und seine Konfidenz. Die Topologie-Ansicht
 ist strikt read-only: Zentrix schreibt niemals in den Router.
+
+**IPv6:** ARP-Zeilen mit IPv6-Adressen (und die NDP-Tabelle, sofern die API
+sie bereitstellt) füllen das IPv6-Feld des Geräts — ein Gerät kann IPv4 und
+IPv6 gleichzeitig listen.
+
+**Online-Status-Regel:** Eine DHCP-Lease beweist keine Erreichbarkeit — die
+Aktivität stammt aus den ARP-/NDP-Tabellen (bzw. dem vom Router selbst
+verifizierten Status). Ein Gerät mit unabgelaufener Lease, aber ohne
+ARP/NDP-Eintrag erscheint daher als *unbekannt* (grau), nicht als online —
+die Lease überlebt schlicht das ausgeschaltete Gerät.
 
 **FRITZ!Box (TR-064)** — der klassische AVM-Router wird ebenfalls
 unterstützt: SOAP über HTTP (Port 49000) mit HTTP-Digest-Authentifizierung,

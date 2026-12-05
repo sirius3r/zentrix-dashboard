@@ -503,6 +503,10 @@ function roundRect(ctx, x, y, w, h, r, stroke, lw) {
   /* ---------------- open/close ---------------- */
   function openView() {
     open = true;
+    const bmv = $("#bookmarks-view");
+    if (bmv) bmv.style.display = "none";
+    const bbv = $("#btn-bookmarks-view");
+    if (bbv) bbv.classList.remove("active");
     VIEW.style.display = "";
     $("#board").style.display = "none";
     document.querySelector(".searchwrap").style.display = "none";

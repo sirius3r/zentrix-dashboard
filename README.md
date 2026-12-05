@@ -9,7 +9,7 @@ only).
 ![Dashboard](https://github.com/sirius3r/zentrix-dashboard/blob/main/screenshot/screenshot1.png)
 ![Settings](https://github.com/sirius3r/zentrix-dashboard/blob/main/screenshot/screenshot2.png)
 
-![Version](https://img.shields.io/badge/version-1.12.0-alpha-blue)
+![Version](https://img.shields.io/badge/version-1.13.0-alpha-blue)
 ![Python](https://img.shields.io/badge/python-3.12-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -30,6 +30,10 @@ only).
 - **24 languages** — incl. RTL (Arabic), automatic language detection
 - **Branding** — custom topbar text, custom favicon
 - **Server sync** — token-protected saving, JSON export/import
+- **Browser bookmarks** — import a browser bookmark export (Netscape HTML
+  from Chrome/Edge/Firefox/Vivaldi) into a separate bookmarks page with
+  folder-aware grouping, live search and the same edit mode as the board;
+  any bookmark can be adopted into the board with one click
 - **ARP table & IP distribution** — live device view from router APIs
   (OPNsense: ARP + DHCP leases, passive mDNS), IEEE OUI vendor lookup (~58k
   entries), aggregate graph with per-area clusters and a searchable device
@@ -165,6 +169,16 @@ Devices from all sources are merged (by MAC, falling back to IP), vendors are
 resolved from the bundled IEEE OUI registry, and every device shows its
 sources and confidence. The topology view stays read-only: Zentrix never
 writes to the router.
+
+**IPv6:** ARP table rows with IPv6 addresses (and the NDP table, when the API
+exposes it) fill the device's IPv6 field, so a device can list both an IPv4
+and an IPv6 address.
+
+**Online status rule:** a DHCP lease never proves reachability — activity is
+derived from the ARP/NDP tables (or the router's own verified status). A
+device with an unexpired lease but no ARP/NDP entry therefore shows as
+*unknown* (grey), not online. This matches reality: the lease simply
+outlives the powered-off device.
 
 **FRITZ!Box (TR-064)** — the classic AVM home router is also supported:
 SOAP over HTTP (port 49000) with HTTP-Digest auth, host list via
