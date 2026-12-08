@@ -769,6 +769,7 @@ function render(filter = "") {
 }
 
 function cardEl(link, group) {
+  const isBm = activeScope === "bookmarks";  /* Scope beim Rendern einfrieren — Handler dürfen ihn nicht zur Klick-Zeit nachschlagen */
   const url = safeUrl(link.url) || "#";
   const a = document.createElement("a");
   a.className = "card";
@@ -817,14 +818,14 @@ function cardEl(link, group) {
     e.preventDefault(); e.stopPropagation();
     group.links = group.links.filter(l => l !== link);
     save();
-    if (activeScope === "bookmarks") renderBookmarkView();
+    if (isBm) renderBookmarkView();
     render($("#search").value); toast(t("toast_link_deleted"));
   });
 
   a.append(ico, meta, dot, del);
 
   /* bookmarks view only: adopt this bookmark into the dashboard board */
-  if (activeScope === "bookmarks") {
+  if (isBm) {
     const adopt = document.createElement("button");
     adopt.className = "bmv-adopt";
     adopt.textContent = "+";
@@ -842,13 +843,13 @@ function cardEl(link, group) {
   /* edit on click in edit mode; after opening a search hit, auto-clear the
      search field so a new term can be typed immediately (no ESC needed) */
   a.addEventListener("click", (e) => {
-    if (scopeEditMode()) { e.preventDefault(); openModal(link, group, activeScope === "bookmarks" ? "bookmarks" : undefined); return; }
+    if (scopeEditMode()) { e.preventDefault(); openModal(link, group, isBm ? "bookmarks" : undefined); return; }
     const search = $("#search");
     if (search && search.value) {
       setTimeout(() => { search.value = ""; render(""); }, 120);
     }
     /* Lesezeichen-Ansicht: Filter wie im Board nach dem Öffnen zurücksetzen */
-    if (activeScope === "bookmarks") {
+    if (isBm) {
       const bs = $("#bmv-search");
       if (bs && bs.value) { setTimeout(() => { bs.value = ""; bmvFilter = ""; renderBookmarkView(); }, 120); }
     }
@@ -870,7 +871,7 @@ function cardEl(link, group) {
     e.preventDefault(); a.classList.remove("drag-over");
     try {
       const payload = JSON.parse(e.dataTransfer.getData("text/plain"));
-      const pool = activeScope === "bookmarks" ? (data.bookmarks || []) : data.groups;
+      const pool = isBm ? (data.bookmarks || []) : data.groups;
       const srcGroup = pool.find(g => g.id === payload.group);
       if (!srcGroup) return;
       const srcLink = srcGroup.links.find(l => l.name === payload.name && l.url === payload.url);
@@ -879,7 +880,7 @@ function cardEl(link, group) {
       const targetIdx = group.links.indexOf(link);
       group.links.splice(targetIdx, 0, srcLink);
       save();
-      if (activeScope === "bookmarks") renderBookmarkView();
+      if (isBm) renderBookmarkView();
       render($("#search").value);
     } catch {}
   });

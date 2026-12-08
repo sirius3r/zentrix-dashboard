@@ -4,7 +4,7 @@
    list. German/English labels via ZENTRIX_I18N (topo_* keys). */
 (function () {
   "use strict";
-  const TOPO_JS_VERSION = "1.12.0-alpha";  /* visible in settings pane for cache debugging */
+  const TOPO_JS_VERSION = "1.13.0-alpha";  /* visible in settings pane for cache debugging */
   const $ = (s) => document.querySelector(s);
   const VIEW = $("#topology-view");
   const CANVAS = $("#topo-canvas");
